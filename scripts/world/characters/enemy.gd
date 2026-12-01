@@ -42,6 +42,8 @@ var last_visited_patrol_waypoint: int = -1
 
 var wander_bounds: Rect2 = Rect2(0, 0, 0, 0)
 var _wander_target: Vector2 = Vector2.ZERO
+var _last_visited_wander_target: Vector2 = Vector2.ZERO
+var _has_visited_wander_target: bool = false
 
 var spawn_point_id: String = ""
 var spawn_zone_id: StringName = &""
@@ -205,31 +207,45 @@ func _advance_patrol_waypoint() -> void:
 	
 	patrol_waypoint_index = next_index
 
+
 func _begin_wander() -> void:
+	if is_instance_valid(wander_area):
+		for attempt in range(5):
+			_wander_target = wander_area.get_random_point()
+			if character_navigation.set_destination(_wander_target):
+				_state = State.WANDER
+				return
+
+		push_warning("Enemy could not find a valid wander destination.")
+		_state = State.GUARD
+		return
+
+	# Legacy fallback for enemies without an assigned WanderSpawnArea.
 	if wander_bounds.size == Vector2.ZERO:
 		_state = State.GUARD
 		return
-	
+
 	for attempt in range(5):
-		var random_offset = Vector2(
+		var random_offset := Vector2(
 			randf_range(wander_bounds.position.x,
 				wander_bounds.position.x + wander_bounds.size.x),
 			randf_range(wander_bounds.position.y,
 				wander_bounds.position.y + wander_bounds.size.y)
 		)
-		
 		_wander_target = _origin + random_offset
-		
 		if character_navigation.set_destination(_wander_target):
 			_state = State.WANDER
 			return
-	
+
 	push_warning("Enemy could not find a valid wander destination.")
 	_state = State.GUARD
+
 
 func _process_wander(_delta: float) -> void:
 	if character_navigation.is_navigation_finished():
 		velocity = Vector2.ZERO
+		_last_visited_wander_target = _wander_target
+		_has_visited_wander_target = true
 		_idle_timer = idle_wait_time
 		_state = State.IDLE
 	else:
@@ -279,6 +295,8 @@ func _begin_return() -> void:
 			and last_visited_patrol_waypoint >= 0
 			and last_visited_patrol_waypoint < patrol_waypoints.size()):
 		return_position = patrol_waypoints[last_visited_patrol_waypoint]
+	elif (behavior == Behavior.WANDER and _has_visited_wander_target):
+		return_position = _last_visited_wander_target
 	
 	if character_navigation.set_destination(return_position):
 		_state = State.RETURN
