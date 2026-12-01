@@ -40,7 +40,6 @@ var patrol_waypoint_index: int = 0
 var patrol_direction: int = 1
 var last_visited_patrol_waypoint: int = -1
 
-var wander_bounds: Rect2 = Rect2(0, 0, 0, 0)
 var _wander_target: Vector2 = Vector2.ZERO
 var _last_visited_wander_target: Vector2 = Vector2.ZERO
 var _has_visited_wander_target: bool = false
@@ -209,36 +208,15 @@ func _advance_patrol_waypoint() -> void:
 
 
 func _begin_wander() -> void:
-	if is_instance_valid(wander_area):
-		for attempt in range(5):
-			_wander_target = wander_area.get_random_point()
-			if character_navigation.set_destination(_wander_target):
-				_state = State.WANDER
-				return
-
-		push_warning("Enemy could not find a valid wander destination.")
-		_state = State.GUARD
-		return
-
-	# Legacy fallback for enemies without an assigned WanderSpawnArea.
-	if wander_bounds.size == Vector2.ZERO:
-		_state = State.GUARD
-		return
-
 	for attempt in range(5):
-		var random_offset := Vector2(
-			randf_range(wander_bounds.position.x,
-				wander_bounds.position.x + wander_bounds.size.x),
-			randf_range(wander_bounds.position.y,
-				wander_bounds.position.y + wander_bounds.size.y)
-		)
-		_wander_target = _origin + random_offset
+		_wander_target = wander_area.get_random_point()
 		if character_navigation.set_destination(_wander_target):
 			_state = State.WANDER
 			return
 
 	push_warning("Enemy could not find a valid wander destination.")
 	_state = State.GUARD
+	return
 
 
 func _process_wander(_delta: float) -> void:

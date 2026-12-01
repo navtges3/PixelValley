@@ -223,7 +223,6 @@ func _spawn_enemy(entry: SpawnEntry, source: Node, spawn_pos: Vector2) -> bool:
 	enemy.patrol_speed = entry.patrol_speed
 	enemy.patrol_range = entry.patrol_range
 	enemy.idle_wait_time = entry.idle_wait_time
-	enemy.wander_bounds = entry.wander_bounds
 	
 	if entry.behavior == Enemy.Behavior.WANDER and source is WanderSpawnArea:
 		enemy.wander_area = source as WanderSpawnArea
