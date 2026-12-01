@@ -161,7 +161,7 @@ func _begin_patrol() -> void:
 		if character_navigation.set_destination(patrol_waypoints[patrol_waypoint_index]):
 			_state = State.PATROL
 		else:
-			push_warning("Enemy could not find a ptrol route path.")
+			push_warning("Enemy could not find a patrol route path.")
 			_state = State.GUARD
 		return
 	

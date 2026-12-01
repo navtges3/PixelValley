@@ -31,10 +31,3 @@ func get_waypoints() -> PackedVector2Array:
 		previous_cell = cell
 		has_previous_cell = true
 	return points
-
-
-func get_start_index() -> int:
-	var waypoint_count := get_waypoints().size()
-	if waypoint_count == 0:
-		return 0
-	return randi_range(0, waypoint_count - 1)
