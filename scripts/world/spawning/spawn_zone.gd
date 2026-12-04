@@ -218,7 +218,11 @@ func _spawn_enemy(entry: SpawnEntry, source: Node, spawn_pos: Vector2) -> bool:
 
 	# Set exported/runtime configuration before adding the node.
 	# Enemy._ready() uses its initial position as its origin.
-	enemy.monster_id = entry.monster_id
+	if entry.encounter != null:
+		enemy.encounter = entry.encounter
+		enemy.monster_id = entry.encounter.get_lead_monster_id()
+	else:
+		enemy.monster_id = entry.monster_id
 	enemy.behavior = entry.behavior
 	enemy.patrol_speed = entry.patrol_speed
 	enemy.patrol_range = entry.patrol_range

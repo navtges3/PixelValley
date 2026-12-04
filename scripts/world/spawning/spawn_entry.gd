@@ -2,6 +2,7 @@ extends Resource
 class_name SpawnEntry
 
 @export_group("Enemy")
+@export var encounter: EncounterDefinition = null
 @export var monster_id: MonsterLoader.MonsterID = MonsterLoader.MonsterID.GOBLIN_SCOUT
 
 @export_group("Behavior")
