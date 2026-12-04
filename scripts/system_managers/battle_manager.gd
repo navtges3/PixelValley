@@ -75,20 +75,22 @@ func setup_battle(config: Dictionary) -> void:
 						"BattleManager: ignoring a player Hero that is not in the persistent Party."
 					)
 		player_party = persistent_battle_party
-	enemy_party = configured_enemies if configured_enemies != null else BattleParty.new()
+	if configured_enemies != null:
+		enemy_party = configured_enemies
+	else:
+		var encounter := config.get("encounter") as EncounterDefinition
+		if encounter != null:
+			enemy_party = encounter.create_enemy_party()
+		else:
+			enemy_party = BattleParty.new()
+			var monster_id: MonsterLoader.MonsterID = (
+				config.get("monster_id", MonsterLoader.MonsterID.GOBLIN_SCOUT))
+			enemy_party.add_member(MonsterLoader.new_monster(monster_id))
 	_defeated_combatants.clear()
 	if player_party.get_members().is_empty():
 		var configured_hero := config.get("hero") as Hero
 		if configured_hero != null:
 			player_party.add_member(configured_hero)
-	if enemy_party.get_members().is_empty():
-		var encounter := config.get("encounter") as EncounterDefinition
-		if encounter != null:
-			enemy_party = encounter.create_enemy_party()
-		if enemy_party.get_members().is_empty():
-			var monster_id: MonsterLoader.MonsterID = (
-				config.get("monster_id", MonsterLoader.MonsterID.GOBLIN_SCOUT))
-			enemy_party.add_member(MonsterLoader.new_monster(monster_id))
 	var players := player_party.get_members()
 	var enemies := enemy_party.get_members()
 	hero = players[0] as Hero if not players.is_empty() else null

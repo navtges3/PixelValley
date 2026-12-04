@@ -106,7 +106,14 @@ func _test_reserve_member_can_unequip_weapon() -> void:
 	var party := _new_party()
 	var hero := HeroLoader.new_hero(Hero.HeroClass.ASSASSIN)
 	party.add_member(hero)
-	party.remove_from_active_party(hero)
+	_expect_true(
+		party.remove_from_active_party(hero),
+		"second hero can leave the active party"
+	)
+	_expect_false(
+		hero.hero_id in party.active_member_ids,
+		"test hero is in reserve"
+	)
 	var weapon_id := ItemLoader.get_item_id(hero.equipped_weapon)
 	_expect_true(
 		party.unequip_weapon(hero),
@@ -119,6 +126,19 @@ func _test_reserve_member_can_unequip_weapon() -> void:
 	_expect_true(
 		weapon_id in party.inventory.weapon_stash,
 		"unequipped weapon returns to shared stash"
+	)
+	_expect_true(
+		party.equip_weapon(hero, weapon_id),
+		"reserve member can equip the returned weapon again"
+	)
+	_expect_equal(
+		ItemLoader.get_item_id(hero.equipped_weapon),
+		weapon_id,
+		"re-equipped weapon is assigned to the reserve hero"
+	)
+	_expect_false(
+		weapon_id in party.inventory.weapon_stash,
+		"re-equipped weapon is removed from the shared stash"
 	)
 
 
@@ -545,7 +565,11 @@ func _test_equip_returns_old_weapon_and_prevents_duplicate_assignment() -> void:
 	_expect_false(knight_default in party.inventory.weapon_stash, "a rejected active unequip does not return the weapon to the stash")
 
 	# Reserve heroes can unequip their weapon.
-	party.remove_from_active_party(knight)
+	party.set_leader(assassin)
+	_expect_true(
+		party.remove_from_active_party(knight),
+		"the non-leader knight can move to reserve"
+	)
 
 	_expect_true(party.unequip_weapon(knight), "a reserve hero can unequip their weapon")
 	_expect_null(knight.equipped_weapon, "unequipping clears the hero's weapon")
@@ -622,6 +646,11 @@ func _test_party_changed_signal() -> void:
 		_changes_from(party.equip_weapon.bind(second, "iron_longsword")),
 		0,
 		"a class-locked equip emits nothing"
+	)
+	_expect_equal(
+		_changes_from(party.remove_from_active_party.bind(second)),
+		1,
+		"moving a hero to reserve emits party_changed"
 	)
 	_expect_equal(_changes_from(party.unequip_weapon.bind(second)), 1, "unequipping emits party_changed")
 	_expect_equal(_changes_from(party.unequip_weapon.bind(second)), 0, "a repeated unequip emits nothing")

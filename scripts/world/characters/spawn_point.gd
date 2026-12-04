@@ -38,7 +38,6 @@ func spawn(parent: Node, combat_handler: Callable, location_id: String) -> void:
 			enemy.monster_id = monster_id
 		enemy.spawn_point_id = path
 		enemy.behavior = behavior
-		enemy.wander_bounds = world_bounds
 		enemy.global_position = global_position + spawn_offset * i
 		parent.add_child(enemy)
 		spawned_enemies.append(enemy)

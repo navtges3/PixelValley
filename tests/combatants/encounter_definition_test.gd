@@ -11,6 +11,9 @@ func run_tests() -> int:
 	_test_lead_monster_id_and_world_visual()
 	_test_battle_manager_setup_battle_with_encounter()
 	_test_battle_manager_setup_battle_legacy_fallback()
+	_test_battle_manager_setup_battle_empty_encounter()
+	_test_battle_manager_setup_battle_encounter_precedence()
+	_test_battle_manager_setup_battle_supplied_enemy_party_precedence()
 	_test_spawn_point_assigns_encounter_to_enemy()
 	_test_world_spawner_defeat_tracking_integration()
 	_test_development_encounter_resources_load_and_instantiate()
@@ -102,8 +105,24 @@ func _test_battle_manager_setup_battle_with_encounter() -> void:
 		"persistent_party": party,
 		"encounter": encounter,
 	})
-	_expect_equal(manager.enemy_party.get_members().size(), 3, "BattleManager created 3-enemy party from encounter")
-	_expect_equal(manager.monster, manager.enemy_party.get_members()[0], "BattleManager.monster is first encounter enemy")
+	var enemies := manager.enemy_party.get_members()
+	_expect_equal(enemies.size(), 3, "BattleManager created 3-enemy party from encounter")
+	_expect_equal(
+		(enemies[0] as Monster).monster_id,
+		MonsterLoader.MonsterID.GOBLIN_SCOUT,
+		"first enemy matches encounter"
+	)
+	_expect_equal(
+		(enemies[1] as Monster).monster_id,
+		MonsterLoader.MonsterID.ORC_GRUNT,
+		"second enemy matches encounter"
+	)
+	_expect_equal(
+		(enemies[2] as Monster).monster_id,
+		MonsterLoader.MonsterID.GOBLIN_SCOUT,
+		"third enemy matches encounter"
+	)
+	_expect_equal(manager.monster, enemies[0], "BattleManager.monster is first encounter enemy")
 	_expect_equal(manager.hero, hero, "BattleManager.hero is active hero")
 
 
@@ -116,10 +135,95 @@ func _test_battle_manager_setup_battle_legacy_fallback() -> void:
 	manager.setup_battle({
 		"hero": hero,
 		"persistent_party": party,
+		"encounter": null,
 		"monster_id": MonsterLoader.MonsterID.ORC_GRUNT,
 	})
 	_expect_equal(manager.enemy_party.get_members().size(), 1, "BattleManager creates 1 enemy on legacy fallback")
 	_expect_equal((manager.enemy_party.get_members()[0] as Monster).monster_id, MonsterLoader.MonsterID.ORC_GRUNT, "legacy monster is ORC")
+
+
+func _test_battle_manager_setup_battle_empty_encounter() -> void:
+	var manager := BattleManager.new()
+	var hero := _make_hero("Hero", 10)
+	var party := Party.new()
+	party.add_member(hero)
+	var encounter := EncounterDefinition.new()
+
+	manager.setup_battle({
+		"hero": hero,
+		"persistent_party": party,
+		"encounter": encounter,
+		"monster_id": MonsterLoader.MonsterID.ORC_GRUNT,
+	})
+	_expect_equal(
+		manager.enemy_party.get_members().size(),
+		0,
+		"explicitly empty encounter does not fall back to legacy monster"
+	)
+
+
+func _test_battle_manager_setup_battle_encounter_precedence() -> void:
+	var manager := BattleManager.new()
+	var hero := _make_hero("Hero", 10)
+	var party := Party.new()
+	party.add_member(hero)
+	var encounter := EncounterDefinition.new()
+	encounter.monster_ids = [
+		MonsterLoader.MonsterID.GOBLIN_SCOUT,
+		MonsterLoader.MonsterID.ORC_GRUNT,
+	]
+
+	manager.setup_battle({
+		"hero": hero,
+		"persistent_party": party,
+		"encounter": encounter,
+		"monster_id": MonsterLoader.MonsterID.ORC_CHIEFTAIN,
+	})
+	var enemies := manager.enemy_party.get_members()
+	_expect_equal(enemies.size(), 2, "configured encounter takes precedence over legacy monster")
+	_expect_equal(
+		(enemies[0] as Monster).monster_id,
+		MonsterLoader.MonsterID.GOBLIN_SCOUT,
+		"first enemy comes from configured encounter"
+	)
+	_expect_equal(
+		(enemies[1] as Monster).monster_id,
+		MonsterLoader.MonsterID.ORC_GRUNT,
+		"second enemy comes from configured encounter"
+	)
+
+
+func _test_battle_manager_setup_battle_supplied_enemy_party_precedence() -> void:
+	var manager := BattleManager.new()
+	var hero := _make_hero("Hero", 10)
+	var party := Party.new()
+	party.add_member(hero)
+	var supplied_enemy_party := BattleParty.new()
+	var supplied_monster := MonsterLoader.new_monster(MonsterLoader.MonsterID.ORC_CHIEFTAIN)
+	supplied_enemy_party.add_member(supplied_monster)
+	var encounter := EncounterDefinition.new()
+	encounter.monster_ids = [
+		MonsterLoader.MonsterID.GOBLIN_SCOUT,
+		MonsterLoader.MonsterID.ORC_GRUNT,
+	]
+
+	manager.setup_battle({
+		"hero": hero,
+		"persistent_party": party,
+		"enemy_party": supplied_enemy_party,
+		"encounter": encounter,
+	})
+	_expect_equal(
+		manager.enemy_party,
+		supplied_enemy_party,
+		"supplied enemy party takes precedence over encounter construction"
+	)
+	_expect_equal(manager.enemy_party.get_members().size(), 1, "supplied enemy party remains intact")
+	_expect_equal(
+		(manager.enemy_party.get_members()[0] as Monster).monster_id,
+		MonsterLoader.MonsterID.ORC_CHIEFTAIN,
+		"supplied enemy party monster is preserved"
+	)
 
 
 func _test_spawn_point_assigns_encounter_to_enemy() -> void:

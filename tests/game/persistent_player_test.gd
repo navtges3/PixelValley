@@ -68,7 +68,7 @@ func run_async_tests() -> int:
 	ScreenManager.go_to_screen(ScreenManager.ScreenName.FOREST, "forest")
 	await _wait_for_transition()
 
-	var forest := Game.get_current_location() as ForestLocation
+	var forest := Game.get_current_location() as GoblinForestLocation
 	_expect_not_null(forest, "Forest should be loaded as current location")
 	_expect_true(Game.get_current_location() == forest, "Game should track the requested Forest location")
 	_expect_equal(player.get_instance_id(), initial_player_id, "Player instance should not change in Forest")
@@ -105,7 +105,7 @@ func run_async_tests() -> int:
 	ScreenManager.go_back()
 	await _wait_for_transition()
 
-	forest = Game.get_current_location() as ForestLocation
+	forest = Game.get_current_location() as GoblinForestLocation
 	_expect_not_null(forest, "Forest should be restored after returning from Battle")
 	_expect_equal(player.get_instance_id(), initial_player_id, "Player instance ID should not change on Battle return")
 	_expect_true(player.get_parent() == forest.y_sorted_world, "Player should be reparented to Forest YSortedWorld")

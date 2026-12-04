@@ -11,7 +11,7 @@
 [ext_resource type="Script" uid="uid://clqf4dd07ll3k" path="res://scripts/world/spawning/spawn_entry.gd" id="7_0so8b"]
 [ext_resource type="Script" uid="uid://76syajf8x8p8" path="res://scripts/world/spawning/spawn_zone_config.gd" id="8_obtaj"]
 [ext_resource type="Resource" uid="uid://bfeyhybycab35" path="res://resources/encounters/dev_goblin_duo.tres" id="9_vu2ud"]
-[ext_resource type="Resource" path="res://resources/encounters/dev_forest_pack.tres" id="10_3ads4"]
+[ext_resource type="Resource" uid="uid://dwxfseenw27v6" path="res://resources/encounters/dev_forest_pack.tres" id="10_3ads4"]
 [ext_resource type="PackedScene" uid="uid://r1vioj5g1257" path="res://scenes/world/spawning/wander_spawn_area.tscn" id="10_4nvfp"]
 [ext_resource type="PackedScene" uid="uid://ci2ukham56yiw" path="res://scenes/world/spawning/patrol_spawn_route.tscn" id="11_vu2ud"]
 [ext_resource type="PackedScene" uid="uid://84o654gtsb4v" path="res://scenes/world/spawning/guard_spawn_post.tscn" id="12_3ads4"]
