@@ -53,6 +53,7 @@ func _discover_spawn_zones() -> void:
 			continue
 		
 		_spawn_zones.append(zone)
+		zone.set_location(_get_location_id())
 		if not zone.enemy_combat_initiated.is_connected(_on_combat_initiated):
 			zone.enemy_combat_initiated.connect(_on_combat_initiated)
 

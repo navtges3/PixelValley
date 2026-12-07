@@ -45,8 +45,10 @@ var _last_visited_wander_target: Vector2 = Vector2.ZERO
 var _has_visited_wander_target: bool = false
 
 var spawn_point_id: String = ""
+
 var spawn_zone_id: StringName = &""
 var spawn_instance_id: StringName = &""
+var spawn_slot_index: int = -1
 
 var _state: State = State.PATROL
 var _origin: Vector2 = Vector2.ZERO

@@ -13,6 +13,7 @@ var _wander_areas: Array[WanderSpawnArea] = []
 var _patrol_routes: Array[PatrolSpawnRoute] = []
 var _guard_posts: Array[GuardSpawnPost] = []
 
+var _location_id: String = ""
 var _enemy_sources: Dictionary = {}
 
 var _enemies: Array[Enemy] = []
@@ -61,6 +62,10 @@ func initialize() -> void:
 
 func set_player(player: Node2D) -> void:
 	_player = player
+
+
+func set_location(value: String) -> void:
+	_location_id = value
 
 
 func activate() -> void:
@@ -202,14 +207,18 @@ func _spawn_batch(requested_count: int) -> int:
 		var location := _pick_spawn_location(entry.behavior)
 		if location.is_empty():
 			break
-
-		if _spawn_enemy(entry, location["source"], location["position"]):
+		
+		var slot_index := _get_available_slot_index()
+		if slot_index < 0:
+			break
+		
+		if _spawn_enemy(entry, location["source"], location["position"], slot_index):
 			spawned += 1
 
 	return spawned
 
 
-func _spawn_enemy(entry: SpawnEntry, source: Node, spawn_pos: Vector2) -> bool:
+func _spawn_enemy(entry: SpawnEntry, source: Node, spawn_pos: Vector2, slot_index: int) -> bool:
 	var enemy := ENEMY_SCENE.instantiate() as Enemy
 
 	if enemy == null:
@@ -253,7 +262,8 @@ func _spawn_enemy(entry: SpawnEntry, source: Node, spawn_pos: Vector2) -> bool:
 
 	# Dynamic identity is separate from fixed SpawnPoint identity.
 	enemy.spawn_zone_id = config.zone_id
-	enemy.spawn_instance_id = StringName("%s_%s" % [config.zone_id, str(get_instance_id()) + "_" + str(Time.get_ticks_usec())])
+	enemy.spawn_slot_index = slot_index
+	enemy.spawn_instance_id = StringName("%s:%s:%d" % [_location_id, config.zone_id, slot_index])
 
 	# Spawn beside this node in the world/Y-sort parent.
 	var world_parent := get_parent() as Node2D
@@ -273,6 +283,20 @@ func _spawn_enemy(entry: SpawnEntry, source: Node, spawn_pos: Vector2) -> bool:
 	enemy.set_world_active.call_deferred(_active)
 
 	return true
+
+
+func _get_available_slot_index() -> int:
+	var occupied_slots: Dictionary = {}
+	
+	for enemy in _get_living_enemies():
+		if enemy.spawn_slot_index >= 0:
+			occupied_slots[enemy.spawn_slot_index] = true
+	
+	for slot_index in range(config.max_alive):
+		if not occupied_slots.has(slot_index):
+			return slot_index
+	
+	return -1
 
 
 func _on_enemy_tree_exiting(enemy: Enemy) -> void:
@@ -405,8 +429,16 @@ func _get_living_enemies() -> Array[Enemy]:
 func _prune_enemies() -> void:
 	_get_living_enemies()
 
+
 # --------------------------------------------------
 # COMBAT PASSTHROUGH
 # --------------------------------------------------
+
 func _on_enemy_combat_initiated(enemy: Enemy) -> void:
+	print(
+		"Encounter: ",
+		enemy.spawn_instance_id,
+		" | Slot: ",
+		enemy.spawn_slot_index
+	)
 	enemy_combat_initiated.emit(enemy)
