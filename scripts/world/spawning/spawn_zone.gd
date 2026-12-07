@@ -435,10 +435,5 @@ func _prune_enemies() -> void:
 # --------------------------------------------------
 
 func _on_enemy_combat_initiated(enemy: Enemy) -> void:
-	print(
-		"Encounter: ",
-		enemy.spawn_instance_id,
-		" | Slot: ",
-		enemy.spawn_slot_index
-	)
+	print("Encounter: ", enemy.spawn_instance_id, " | Slot: ", enemy.spawn_slot_index)
 	enemy_combat_initiated.emit(enemy)

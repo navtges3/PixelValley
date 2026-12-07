@@ -37,6 +37,48 @@ func reset_location_spawners(location_id: String) -> void:
 	if _locations.has(location_id):
 		_locations[location_id]["defeated_spawners"] = []
 
+func get_spawn_zone_slots(location_id: String, zone_id: StringName) -> Dictionary:
+	if location_id.is_empty() or zone_id.is_empty():
+		return {}
+	
+	if not _locations.has(location_id):
+		return {}
+	
+	var location: Dictionary = _locations[location_id]
+	var all_zones: Dictionary = location.get("spawn_zone_slots", {})
+	
+	return (all_zones.get(String(zone_id), {}) as Dictionary).duplicate(true)
+
+func set_spawn_zone_slot(location_id: String, zone_id: StringName, slot_index: int, slot_data: Dictionary) -> void:
+	if location_id.is_empty() or zone_id.is_empty() or slot_index < 0:
+		push_error("WorldManager: Invalid SpawnZone slot indentity.")
+		return
+	
+	var location := _get_or_create(location_id)
+	var all_zones: Dictionary = location["spawn_zone_slots"]
+	var zone_slots: Dictionary = all_zones.get(String(zone_id), {})
+	
+	zone_slots[str(slot_index)] = slot_data.duplicate(true)
+	all_zones[String(zone_id)] = zone_slots
+
+func clear_spawn_zone_slot(location_id: String, zone_id: StringName, slot_index: int) -> void:
+	if location_id.is_empty() or zone_id.is_empty() or slot_index < 0:
+		return
+
+	if not _locations.has(location_id):
+		return
+
+	var location: Dictionary = _locations[location_id]
+	var all_zones: Dictionary = location.get("spawn_zone_slots", {})
+	var zone_slots: Dictionary = all_zones.get(String(zone_id), {})
+
+	zone_slots.erase(str(slot_index))
+
+	if zone_slots.is_empty():
+		all_zones.erase(String(zone_id))
+	else:
+		all_zones[String(zone_id)] = zone_slots
+
 # --- World Loot API ---
 func mark_loot_claimed(location_id: String, loot_id: String) -> bool:
 	if location_id.is_empty():
@@ -75,6 +117,7 @@ func load_save_data(data: Dictionary) -> void:
 		for loot_id: String in raw.get("claimed_loot_ids", []):
 			if not loot_id.is_empty() and loot_id not in location["claimed_loot_ids"]:
 				location["claimed_loot_ids"].append(loot_id)
+		location["spawn_zone_slots"] = raw.get("spawn_zone_slots", {}).duplicate(true)
 
 func reset() -> void:
 	_locations.clear()
@@ -87,5 +130,6 @@ func _get_or_create(location_id: String) -> Dictionary:
 			"unlocked": false,
 			"defeated_spawners": [],
 			"claimed_loot_ids": [],
+			"spawn_zone_slots": {},
 		}
 	return _locations[location_id]

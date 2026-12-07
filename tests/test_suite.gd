@@ -30,6 +30,7 @@ extends Node
 
 @onready var _world_test_cases: Array[TestCase] = [
 	$World/WorldLootSourceTests,
+	$World/WorldManagerSpawnZoneSlotsTests,
 ]
 
 @onready var _dialogue_test_cases: Array[TestCase] = [

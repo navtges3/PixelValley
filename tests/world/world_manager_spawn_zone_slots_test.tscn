@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/world/world_manager_spawn_zone_slots_test.gd" id="1_slots"]
+
+[node name="WorldManagerSpawnZoneSlotsTests" type="Node"]
+script = ExtResource("1_slots")

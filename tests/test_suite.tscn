@@ -28,6 +28,7 @@
 [ext_resource type="PackedScene" path="res://tests/characters/party_test.tscn" id="26_party"]
 [ext_resource type="PackedScene" path="res://tests/combatants/encounter_definition_test.tscn" id="27_encounter"]
 [ext_resource type="PackedScene" path="res://tests/combatants/enemy_ai_test.tscn" id="28_enemy_ai"]
+[ext_resource type="PackedScene" path="res://tests/world/world_manager_spawn_zone_slots_test.tscn" id="29_world_slots"]
 
 [node name="TestSuite" type="Node" unique_id=783793299]
 script = ExtResource("4_suite")
@@ -75,6 +76,8 @@ script = ExtResource("4_suite")
 [node name="World" type="Node" parent="." unique_id=1246779547]
 
 [node name="WorldLootSourceTests" parent="World" unique_id=1524886541 instance=ExtResource("19_world_loot")]
+
+[node name="WorldManagerSpawnZoneSlotsTests" parent="World" instance=ExtResource("29_world_slots")]
 
 [node name="Dialogue" type="Node" parent="." unique_id=1110281297]
 
