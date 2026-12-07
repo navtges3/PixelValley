@@ -53,8 +53,14 @@ func initialize() -> void:
 		return
 
 	_initialized = true
+	var saved_slots := WorldManager.get_spawn_zone_slots(_location_id, config.zone_id)
 
-	_spawn_batch(config.initial_spawn_count)
+	if saved_slots.is_empty():
+		# First visit: create the initial population.
+		_spawn_batch(config.initial_spawn_count)
+	else:
+		# Returning visit: restore the previously saved population.
+		_restore_saved_slots(saved_slots)
 
 	if get_available_capacity() > 0:
 		_schedule_replenishment()
@@ -278,11 +284,88 @@ func _spawn_enemy(entry: SpawnEntry, source: Node, spawn_pos: Vector2, slot_inde
 
 	_enemies.append(enemy)
 	_enemy_sources[enemy] = source
+
+	WorldManager.set_spawn_zone_slot(_location_id, config.zone_id,
+		slot_index, _get_slot_save_data(entry, source, spawn_pos))
 	
 	enemy.tree_exiting.connect(_on_enemy_tree_exiting.bind(enemy), CONNECT_ONE_SHOT)
 	enemy.set_world_active.call_deferred(_active)
 
 	return true
+
+
+func _get_slot_save_data(entry: SpawnEntry, source: Node, spawn_pos: Vector2) -> Dictionary:
+	return {
+		"state": "occupied",
+		"entry_index": config.enemy_pool.find(entry),
+		"source_path": str(get_path_to(source)),
+		"position_x": spawn_pos.x,
+		"position_y": spawn_pos.y,
+	}
+
+
+func _restore_saved_slots(saved_slots: Dictionary) -> void:
+	for slot_key in saved_slots:
+		var slot_index := int(slot_key)
+
+		if slot_index < 0 or slot_index >= config.max_alive:
+			push_warning(
+				"SpawnZone '%s': Saved slot %s is outside the configured capacity."
+				% [config.zone_id, slot_key]
+			)
+			continue
+		
+		var slot_data: Dictionary = saved_slots[slot_key]
+
+		# Vacant slots should remain empty until replenishment.
+		if slot_data.get("state", "occupied") == "vacant":
+			continue
+		
+		var entry_index := int(slot_data.get("entry_index", -1))
+
+		if entry_index < 0 or entry_index >= config.enemy_pool.size():
+			push_warning(
+				"SpawnZone '%s': Invalid saved entry index for slot %d."
+				% [config.zone_id, slot_index]
+			)
+			continue
+
+		var entry: SpawnEntry = config.enemy_pool[entry_index]
+		if entry == null:
+			continue
+
+		var source_path := NodePath(str(slot_data.get("source_path", "")))
+		var source := get_node_or_null(source_path)
+
+		if not _is_valid_source_for_behavior(source, entry.behavior):
+			push_warning(
+				"SpawnZone '%s': Could not restore source for slot %d."
+				% [config.zone_id, slot_index]
+			)
+			continue
+
+		var spawn_pos := Vector2(float(slot_data.get("position_x", 0.0)), float(slot_data.get("position_y", 0.0)))
+
+		if not _spawn_enemy(entry, source, spawn_pos, slot_index):
+			push_warning(
+				"SpawnZone '%s': Failed to restore slot %d."
+				% [config.zone_id, slot_index]
+			)
+
+
+func _is_valid_source_for_behavior(source: Node, behavior: Enemy.Behavior) -> bool:
+	if source == null:
+		return false
+
+	match behavior:
+		Enemy.Behavior.WANDER:
+			return source is WanderSpawnArea
+		Enemy.Behavior.PATROL:
+			return source is PatrolSpawnRoute
+		Enemy.Behavior.GUARD:
+			return source is GuardSpawnPost
+
+	return false
 
 
 func _get_available_slot_index() -> int:
